@@ -2,6 +2,7 @@ package com.board.api.entities;
 
 import java.time.OffsetDateTime;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -18,6 +19,8 @@ import lombok.ToString;
 
 @Getter
 @Entity
+// 변경된 컬럼만 UPDATE합니다. 전체 컬럼 UPDATE 시 글 수정이 동시에 증가한 조회수(view_count)를 이전 값으로 덮어쓸 수 있습니다.
+@DynamicUpdate
 @Table(name = "app_board")
 @ToString
 @Builder
