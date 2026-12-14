@@ -12,7 +12,6 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import com.board.api.common.base.BusinessException;
 import com.board.api.common.base.ResponseApi;
 import com.board.api.common.base.ResponseApi.ResponseList;
@@ -185,7 +184,6 @@ public class UserService {
   }
 
   @Async
-  @Transactional
   public CompletableFuture<ResponseApi<Boolean>> signup(Signup join, HttpServletRequest request) {
     // IP별 가입 요청 횟수 제한 (Argon2 해싱 남용 방지)
     requestGuard.checkSignupAllowed(RequestUtil.getClientIp(request));
@@ -194,7 +192,6 @@ public class UserService {
   }
 
   @Async
-  @Transactional
   public CompletableFuture<ResponseApi<Boolean>> updateProfile(HttpServletRequest request,
       UserProfileUpdate updateDto) {
     final String userId = userReader.getUserId(request);
@@ -206,7 +203,6 @@ public class UserService {
   }
 
   @Async
-  @Transactional
   public CompletableFuture<ResponseApi<Boolean>> updatePassword(HttpServletRequest request,
       HttpServletResponse response, UserPasswordUpdate updateDto) {
     final String userId = userReader.getUserId(request);

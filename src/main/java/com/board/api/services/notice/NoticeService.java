@@ -3,7 +3,6 @@ package com.board.api.services.notice;
 import java.util.concurrent.CompletableFuture;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import com.board.api.common.base.ResponseApi;
 import com.board.api.common.base.ResponseApi.ResponseList;
 import com.board.api.dtos.request.NoticeFilter;
@@ -17,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
-@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class NoticeService {
   private final UserReader userReader;
@@ -30,7 +28,6 @@ public class NoticeService {
   }
 
   @Async
-  @Transactional
   public CompletableFuture<ResponseApi<Boolean>> writeNotice(NoticeWrite write,
       HttpServletRequest request) {
     final String userId = userReader.getUserId(request);

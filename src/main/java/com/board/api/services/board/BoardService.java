@@ -8,7 +8,6 @@ import org.springframework.core.task.TaskExecutor;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
 import org.springframework.web.multipart.MultipartFile;
 import com.board.api.common.base.BusinessException;
@@ -102,10 +101,9 @@ public class BoardService {
 
   /**
    * 게시글 작성.
-   * 첨부 파일 S3 업로드를 DB 작업보다 먼저 수행합니다. DataSource가 LazyConnectionDataSourceProxy라서 첫 쿼리 전까지는
-   * 트랜잭션 안에서도 실제 커넥션을 잡지 않으므로, 업로드 동안 write pool 커넥션을 점유하지 않습니다.
+   * 첨부 파일 S3 업로드를 DB 작업보다 먼저 수행합니다. 트랜잭션은 BoardWriter에만 있으므로 업로드 동안 커넥션을 점유하지 않고,
+   * 게시글·첨부 메타 저장은 BoardWriter.writeBoard 한 트랜잭션으로 처리됩니다.
    */
-  @Transactional
   public ResponseApi<Boolean> writeBoard(BoardType boardType, BoardWrite write,
       HttpServletRequest request) {
     List<UploadedFile> uploaded = List.of();
@@ -119,16 +117,12 @@ public class BoardService {
       write.setBoardTypeCode(boardType.getCode());
       write.setWriterId(user.getUserId());
 
-      final AppBoard appBoard = boardWriter.writeBoard(AppBoard.builder()//
+      boardWriter.writeBoard(AppBoard.builder()//
           .boardTypeCode(write.getBoardTypeCode())//
           .title(write.getTitle())//
           .content(HtmlSanitizer.sanitize(write.getContent()))//
           .writerId(write.getWriterId())//
-          .build());
-
-      if (appBoard.getId() > 0) {
-        boardWriter.writeBoardFile(appBoard, uploaded);
-      }
+          .build(), uploaded);
     } catch (Exception e) {
       log.error("writeBoard error : ", e);
       deleteUploadedFiles(uploaded);
@@ -146,7 +140,6 @@ public class BoardService {
   }
 
   @Async
-  @Transactional
   public CompletableFuture<ResponseApi<Boolean>> writeComment(long boardId, CommentWrite write,
       HttpServletRequest request) {
     if (!boardReader.existsBoard(boardId)) {
@@ -172,7 +165,6 @@ public class BoardService {
   /**
    * 게시글 수정. 업로드를 먼저 하는 이유는 writeBoard 주석 참고. 권한이 없으면 업로드한 파일을 삭제합니다.
    */
-  @Transactional
   public ResponseApi<Boolean> modifyBoard(BoardType boardType, long id, BoardWrite write,
       HttpServletRequest request) {
     List<UploadedFile> uploaded = List.of();
@@ -197,11 +189,7 @@ public class BoardService {
           .content(HtmlSanitizer.sanitize(write.getContent()))//
           .build();
 
-      boardWriter.modifyBoard(appBoard);
-
-      if (appBoard.getId() > 0) {
-        boardWriter.writeBoardFile(appBoard, uploaded);
-      }
+      boardWriter.modifyBoard(appBoard, uploaded);
     } catch (Exception e) {
       log.error("modifyBoard error : ", e);
       deleteUploadedFiles(uploaded);

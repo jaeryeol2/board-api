@@ -20,6 +20,8 @@ spring:
       mode: never
 
   jpa:
+    # 영속성 컨텍스트를 트랜잭션(Reader/Writer) 범위로 한정
+    open-in-view: false
     show-sql: false
     hibernate:
       ddl-auto: none

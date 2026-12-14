@@ -28,8 +28,11 @@ public class BoardWriter {
 
   @Caching(evict = {@CacheEvict(cacheNames = "getBoardList", allEntries = true),
       @CacheEvict(cacheNames = "getHomeBoardData", allEntries = true)})
-  public AppBoard writeBoard(AppBoard appBoard) {
-    return writeBoardRepository.save(appBoard);
+  public AppBoard writeBoard(AppBoard appBoard, List<UploadedFile> fileList) {
+    // 게시글과 첨부 메타를 한 트랜잭션에서 저장해, 첨부 저장 실패 시 게시글도 롤백되도록 합니다.
+    final AppBoard saved = writeBoardRepository.save(appBoard);
+    writeBoardFile(saved, fileList);
+    return saved;
   }
 
   public int updateViewCount(long id) {
@@ -45,7 +48,7 @@ public class BoardWriter {
   /**
    * 업로드가 끝난 첨부 파일의 메타 정보만 저장합니다. (S3 업로드는 BoardService에서 트랜잭션 DB 작업 전에 수행)
    */
-  public void writeBoardFile(AppBoard appBoard, List<UploadedFile> fileList) {
+  private void writeBoardFile(AppBoard appBoard, List<UploadedFile> fileList) {
     if (fileList == null || fileList.isEmpty()) {
       return;
     }
@@ -71,10 +74,12 @@ public class BoardWriter {
   @Caching(evict = {@CacheEvict(cacheNames = "getBoardDetail", key = "'board-id-' + #appBoard.id"),
       @CacheEvict(cacheNames = "getBoardList", allEntries = true),
       @CacheEvict(cacheNames = "getHomeBoardData", allEntries = true)})
-  public int modifyBoard(AppBoard appBoard) {
+  public int modifyBoard(AppBoard appBoard, List<UploadedFile> fileList) {
     AppBoard originBoard = writeBoardRepository.findById(appBoard.getId())
         .orElseThrow(() -> new BusinessException("존재하지 않는 게시글입니다."));
     originBoard.update(appBoard.getTitle(), appBoard.getContent());
+    // 본문 수정과 첨부 추가를 한 트랜잭션으로 묶습니다. (영속 상태인 originBoard를 FK 참조로 사용)
+    writeBoardFile(originBoard, fileList);
     return 1;
   }
 }
